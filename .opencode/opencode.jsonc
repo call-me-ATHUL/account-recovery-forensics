@@ -1,0 +1,58 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Supervised loop for account recovery + forensics (see ../AGENTS.md):
+  // - Case work inside this project loops freely.
+  // - Relay/sandbox execution is allowlisted (it cannot reach the host).
+  // - Direct host shell asks; sudo/pkexec/systemctl are hard-denied.
+  // - Evidence originals are immutable to agent edits.
+  // Ordered rules: last matching rule wins.
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "tools/sandbox-run.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "python3 tools/relay.py *", "effect": "allow" },
+    { "action": "shell", "resource": "container/podman-run.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/verify.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/new-case.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/hash-evidence.sh *", "effect": "allow" },
+
+    { "action": "shell", "resource": "sudo *", "effect": "deny" },
+    { "action": "shell", "resource": "pkexec *", "effect": "deny" },
+    { "action": "shell", "resource": "systemctl *", "effect": "deny" },
+
+    // Evidence and captured artifacts are preserved, not workspace.
+    { "action": "edit", "resource": "targets/**", "effect": "deny" },
+    { "action": "edit", "resource": "artifacts/**", "effect": "deny" },
+    { "action": "edit", "resource": "cases/*/evidence/**", "effect": "deny" },
+    { "action": "read", "resource": "runtime/**", "effect": "deny" },
+    { "action": "read", "resource": "**/credentials.json", "effect": "deny" },
+    { "action": "read", "resource": "**/*.env", "effect": "deny" }
+  ],
+
+  // Keep evidence/trace churn from triggering watcher-driven loops.
+  "watcher": {
+    "ignore": ["targets/**", "work/**", "artifacts/**", "runtime/**", "cases/*/evidence/files/**"]
+  },
+
+  "instructions": ["AGENTS.md", "CONTEXT.md"],
+
+  // Project-scoped filesystem MCP: only this project is visible.
+  // REA and browse relays come from the global OpenCode config (merged in).
+  "mcp": {
+    "servers": {
+      "filesystem": {
+        "type": "local",
+        "command": [
+          "bunx",
+          "@modelcontextprotocol/server-filesystem",
+          "/home/athul/Projects/account-recovery-forensics"
+        ]
+      }
+    }
+  }
+}

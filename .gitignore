@@ -1,0 +1,12 @@
+# Samples, evidence originals and run output are local-only, never committed.
+targets/*
+!targets/README.md
+work/*
+!work/.gitkeep
+artifacts/*
+!artifacts/.gitkeep
+runtime/*
+cases/*/evidence/files/
+cases/*/work/*
+!cases/*/.gitkeep
+data/
